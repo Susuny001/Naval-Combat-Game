@@ -1,0 +1,7 @@
+html[data-android-bundle] #profile,
+html[data-android-bundle] #replays-btn,
+html[data-android-bundle] #install,
+html[data-android-online] #install,
+html[data-android-bundle] #fullscreen,
+html[data-android-online] #fullscreen{display:none!important}
+html[data-android-bundle] .title-utility{justify-content:flex-start}

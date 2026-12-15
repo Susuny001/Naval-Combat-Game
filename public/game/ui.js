@@ -55,29 +55,6 @@ export function asideError(parent,action){
   };
 }
 
-let ctx=null, enabled=load("sound",false), last=0;
-export const soundState=()=>enabled;
-export function setSound(v){enabled=v;store("sound",v);if(v)tune("select");}
-export function tune(kind){
-  if(!enabled||!window.AudioContext)return;
-  try{
-    ctx??=new AudioContext;
-    if(ctx.state==="suspended")ctx.resume().catch(()=>{});
-    const t=ctx.currentTime;
-    if(t-last<.11)return;
-    last=t;
-    const notes={select:[406],buy:[288,432,576],capture:[262,392,523],splash:[112,70],end:[294,370,494,588]};
-    const line=notes[kind]||notes.select;
-    line.forEach((f,i)=>{
-      const oscillator=ctx.createOscillator(),vol=ctx.createGain(),at=t+i*.053;
-      oscillator.type=kind==="splash"?"triangle":"sine";oscillator.frequency.setValueAtTime(f,at);
-      oscillator.frequency.exponentialRampToValueAtTime(f*.76,at+.14);
-      vol.gain.setValueAtTime(.001,at);vol.gain.exponentialRampToValueAtTime(kind==="select"?.042:.077,at+.013);vol.gain.exponentialRampToValueAtTime(.001,at+.17);
-      oscillator.connect(vol).connect(ctx.destination);oscillator.start(at);oscillator.stop(at+.18);
-    });
-  }catch{}
-}
-
 export class LiveRoom {
   constructor(id,receive,status,expired){
     this.id=id;this.receive=receive;this.status=status;this.expired=expired;this.newest=-1;this.lastPush=0;

@@ -1,6 +1,6 @@
 const CACHE="tideline-__BUILD_ID__";
-const STATIC=["/","/app.js","/styles.css","/manifest.webmanifest","/game/rules.js","/game/nav.js","/game/engine.js","/game/atlas.js","/game/ui.js",
-  "/assets/icons.svg","/assets/cover.svg","/assets/mark.svg","/assets/icon-192.png","/assets/icon-512.png"];
+const STATIC=["/","/app.js","/styles.css","/manifest.webmanifest","/game/rules.js","/game/nav.js","/game/engine.js","/game/atlas.js","/game/ui.js","/game/helm.js","/game/effects.js","/game/sound.js",
+  "/assets/icons.svg","/assets/cover.svg","/assets/deepwater.svg","/assets/mark.svg","/assets/icon-192.png","/assets/icon-512.png"];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting()));
 });
