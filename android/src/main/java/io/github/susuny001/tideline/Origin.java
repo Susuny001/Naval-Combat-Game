@@ -7,6 +7,12 @@ import java.util.Locale;
 final class Origin {
     static final String BUNDLE_HOST = "appassets.androidplatform.net";
     static final String BUNDLE = "https://" + BUNDLE_HOST;
+    static final String DEFAULT_SERVER = "https://haizhan.traesite.cn";
+
+    static String preferredServer(String raw) {
+        String saved = validatedServer(raw);
+        return saved == null ? DEFAULT_SERVER : saved;
+    }
 
     static String validatedServer(String raw) {
         if (raw == null) return null;

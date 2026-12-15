@@ -64,7 +64,7 @@ else
   export APK_KEYSTORE_PASSWORD
   export APK_KEY_PASSWORD="${APK_KEY_PASSWORD:-$APK_KEYSTORE_PASSWORD}"
 fi
-apk="$here/build/Tideline-1.0.0-android.apk"
+apk="$here/build/Tideline-1.0.1-android.apk"
 java -jar "$bt/lib/apksigner.jar" sign --ks "$APK_KEYSTORE" --ks-key-alias "$APK_KEY_ALIAS" \
   --ks-pass env:APK_KEYSTORE_PASSWORD --key-pass env:APK_KEY_PASSWORD \
   --min-sdk-version 26 --v1-signing-enabled false --v2-signing-enabled true \

@@ -214,6 +214,10 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("返回单机", (dialog, which) -> showBundled()).show();
     }
 
+    private String configuredServer() {
+        return Origin.preferredServer(preferences.getString(KEY, null));
+    }
+
     private void askServer() {
         if (configuring || isFinishing()) return;
         configuring = true;
@@ -221,7 +225,7 @@ public final class MainActivity extends Activity {
         address.setSingleLine();
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         address.setHint("https:// 你的游戏站点");
-        address.setText(preferences.getString(KEY, ""));
+        address.setText(configuredServer());
         address.setSelectAllOnFocus(true);
         address.setContentDescription("联机服务器 HTTPS 网址");
         LinearLayout content = new LinearLayout(this);
@@ -303,7 +307,9 @@ public final class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
             if (local && matches(url) && CONNECT.equals(url.getPath())) {
-                if (request.isForMainFrame()) askServer();
+                if (request.isForMainFrame()) view.post(() -> {
+                    if (view == web) show(configuredServer(), false);
+                });
                 return true;
             }
             if (!matches(url) && request.isForMainFrame()) {
