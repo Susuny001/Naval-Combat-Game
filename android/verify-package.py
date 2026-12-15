@@ -15,7 +15,7 @@ with ZipFile(apk) as f:
     assert data[:4] == b"dex\n" and b"io/github/susuny001/tideline/MainActivity" in data
     assert b"https://haizhan.traesite.cn" in data, "Published game address absent from APK."
     required = ("index.html", "styles.css", "app.js", "android-ui.js", "android-ui.css",
-                "game/rules.js", "game/nav.js", "game/engine.js", "game/atlas.js", "game/ui.js", "game/helm.js", "game/effects.js", "game/sound.js",
+                "game/rules.js", "game/nav.js", "game/engine.js", "game/atlas.js", "game/ui.js", "game/helm.js", "game/effects.js", "game/sound.js", "game/miniatures.js", "game/sea3d.js",
                 "assets/cover.svg", "assets/deepwater.svg", "assets/icons.svg", "assets/mark.svg")
     for sub in ("site","online"):
         for n in required:

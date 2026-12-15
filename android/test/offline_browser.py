@@ -44,7 +44,7 @@ def route_test(route):
 assert (assets/"index.html").is_file(), "Run the web packaging step first."
 native,leaks,missing,errors=[],[],[],[]
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None, args=["--no-sandbox"])
+    browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM") or None, args=["--no-sandbox"]+(["--use-angle=swiftshader","--enable-unsafe-swiftshader"] if os.getenv("TIDELINE_FORCE_GL")=="1" else []))
     phone=browser.new_context(viewport={"width":390,"height":805},device_scale_factor=1.5,
         is_mobile=True,has_touch=True,offline=True,service_workers="block",reduced_motion="reduce")
     phone.route("**/*",route_test)
@@ -69,6 +69,7 @@ with sync_playwright() as p:
     tab.locator("#audio").tap()
     expect(tab.locator("#audio")).to_have_attribute("aria-pressed","true")
     tab.locator("#solo").tap()
+    if os.getenv("TIDELINE_FORCE_GL")=="1":expect(tab.locator("#sea3d")).to_have_attribute("data-renderer","webgl2")
     tab.locator("[data-buy='fast']").tap()
     expect(tab.locator("#money")).to_have_text("45,000")
     expect(tab.locator("#selected-label")).to_have_text("已选 1 个单位")

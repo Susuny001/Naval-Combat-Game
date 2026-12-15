@@ -1,26 +1,28 @@
 import {STANDARD_MAP,PRESETS,STANDARD,GROUPS,TYPES,STYLES,TEAM,SIZE,DT,cleanMap,rules,clamp} from "./game/rules.js";
 import {Game,createPlayback} from "./game/engine.js";
 import {Atlas} from "./game/atlas.js";
-import {bindHelm,OrderDraft} from "./game/helm.js";
+import {BattleCamera,bindHelm,OrderDraft} from "./game/helm.js";
 import {$,$$,el,text,mount,icon,button,api,field,option,muted,load,store,amount,time,date,LiveRoom} from "./game/ui.js";
+import {previewScene} from "./game/sea3d.js";
 import {soundState,setSound,tune,unlock,ocean,soundLevels,volume} from "./game/sound.js";
 
 const dialog=$("#dialog"),modalBody=$("#dialog-body");
 const board=new Atlas($("#battle")),chart=new Atlas($("#chart"),{editor:true}),intent=new OrderDraft;
+const hero=previewScene($("#title-sea"),new BattleCamera());
 board.spare=load("spare-fx",false)===true;
 let screen="home",user=null,invite=false,service=false,live=null,room=null,lastRoom=null,sharedMaps=[];
-let session=null,config=rules(load("rules",STANDARD));
+let orbitTween=null,session=null,config=rules(load("rules",STANDARD));
 let draft=load("draft",null);
 try{draft=cleanMap(draft);}catch{draft=structuredClone(STANDARD_MAP);}
 let paint="camp",selectMore=false,selected=new Set(),inspected=0,roleOpen=false;
 let installEvent=null,lobbyTicket=0,toastTimer=0,modalFlow=0,roleKey="",eventKey="",roomKey="",listKey="";
 const guideText=[
   "购兵后会自动选中。点一下海图先看航点，再点「下达」或点同一处确认；撤销不会发出指令。",
-  "桌面可以左键拖框，右键直接下达，滚轮缩放。手机支持双指缩放，开启「加选」可逐艘选或拖框。",
+  "桌面可以左键拖框、右键下达，滚轮缩放，中键拖动转动海域。手机可用双指旋转、俯仰或缩放，点罗盘也能转视角。",
   "单位进入中立营地或潮灯即可开始占领。双方可以同时累积；某一方离开或全部阵亡，该方进度归零。",
   "营地拿下后可选择攻击型、中间型或防守型。防守型会挡住对方，潮灯则会作用于范围内所有敌方单位。",
   "补给每 30 秒到账，水炮兵的范围水纹会波及己方。击破对方总基地获胜。同一局到时仍未分胜负则记为平局。",
-  "键盘：1 / 2 / 3 购买，A 全选，Enter 下达，Esc 撤销待发航点，空格暂停；Shift 可加选。",
+  "键盘：1 / 2 / 3 购买，A 全选，Enter 下达，Esc 撤销待发航点，空格暂停，Q / E 转视角；Shift 可加选。",
 ];
 function notice(s,bad=false){
   const toast=$("#toast");text(toast,s);toast.className=bad?"on bad":"on";
@@ -287,7 +289,7 @@ function confirmLeave(online=false){
 
 function begin(args){
   session={...args,paused:false,speed:1,acc:0,lastEvent:0,log:[],shown:false,lastPanelAt:0,born:new Map(),selectionRev:0,allUntil:0,ackId:0,receipt:null,announcementUntil:0};
-  board.reset();resetInput();intent.cancel();selected=new Set();selectMore=false;inspected=0;roleOpen=false;roleKey=eventKey="";
+  board.reset();orbitTween=null;resetInput();intent.cancel();selected=new Set();selectMore=false;inspected=0;roleOpen=false;roleKey=eventKey="";
   $("#game").dataset.mode=args.mode;syncCamera();
   clearTimeout(toastTimer);$("#toast").className="";
   const replay=args.mode==="replay",online=args.mode==="online";
@@ -357,11 +359,17 @@ function all(){
 function clear(){manualSelection();selected.clear();panel(true);}
 function setAdd(){selectMore=!selectMore;$("#add-select").setAttribute("aria-pressed",String(selectMore));}
 const battle=$("#battle");
+function screenGap(pointer,ground,roof){
+  const h=clamp(pointer.y,Math.min(ground.y,roof.y),Math.max(ground.y,roof.y));
+  return Math.hypot(pointer.x-ground.x,pointer.y-h);
+}
 function targetAt(p){
-  return session.frame.sites
-    .map(s=>[s,Math.hypot(p.x-s.x,p.y-s.y)])
-    .filter(([s,d])=>d<Math.max(s.radius+.18,.48))
-    .sort((a,b)=>a[1]-b[1])[0]?.[0]??null;
+  const at=board.screen(p),scene=board.scene?.ok,scale=board.camera.transform(board.camera.width,board.camera.height).s;
+  return session.frame.sites.map(s=>{
+    const h=scene?(s.kind==="beacon"?.57:s.kind==="base"?.53:.35):0;
+    const d=screenGap(at,board.screen(s),board.screen(s,h));
+    return [s,d,Math.max(s.radius*.75*scale,15)];
+  }).filter(([,d,r])=>d<r).sort((a,b)=>a[1]/a[2]-b[1]/b[2])[0]?.[0]??null;
 }
 function playable(){return session&&session.mode!=="replay"&&session.frame.winner===null;}
 function aimFor(p,site){
@@ -401,7 +409,7 @@ function cancelOrder(){
   intent.cancel();panel(true);
 }
 function hit(p,opt={}){
-  if(!session||p.outside)return;
+  if(!session)return;
   const sc=board.camera.transform(board.camera.width,board.camera.height).s;
   const sr=1/Math.max(1,sc);
   const radius=opt.keys?.31:Math.max(.135,(opt.pointerType==="touch"?16:11)*sr);
@@ -411,8 +419,13 @@ function hit(p,opt={}){
   if(playable()&&plan&&((site&&plan.site===site.id)||(!plan.site&&Math.hypot(p.x-plan.x,p.y-plan.y)<radius))){
     void confirmOrder();return;
   }
-  const target=opt.quick?null:units().map(u=>{const q=board.point(u);return [u,Math.min(Math.hypot(p.x-q.x,p.y-q.y),Math.hypot(p.x-u.x,p.y-u.y)+radius*.18)];})
-    .filter(t=>t[1]<radius).sort((a,b)=>a[1]-b[1])[0]?.[0];
+  const cursor=board.screen(p);
+  const target=opt.quick?null:units().map(u=>{
+    const q=board.point(u),height=board.scene?.ok ? .20 : 0;
+    return [u,Math.min(screenGap(cursor,board.screen(q),board.screen(q,height)),
+      screenGap(cursor,board.screen(u),board.screen(u,height))+radius*sc*.20)];
+  }).filter(t=>t[1]<radius*sc).sort((a,b)=>a[1]-b[1])[0]?.[0];
+  if(p.outside&&!target&&!site)return;
   if(target&&playable()){
     manualSelection();
     if(selectMore||opt.add){if(selected.has(target.id))selected.delete(target.id);else selected.add(target.id);}
@@ -439,12 +452,14 @@ function pickBox(corners,add){
 function syncCamera(){
   const z=board.camera.zoom;
   const d=battle.dataset;d.cameraX=board.camera.x;d.cameraY=board.camera.y;d.cameraZoom=z;
+  d.cameraYaw=board.camera.yaw;d.cameraPitch=board.camera.pitch??"";
+  const bearing=$("#helm-bearing");bearing.style.setProperty("--yaw",(-board.camera.yaw)+"rad");
   text($("#zoom-reset"),z===1?"全图":(Math.round(z*10)/10)+"×");
   $("#zoom-out").disabled=z===1;
   $("#zoom-in").disabled=z>=3.1;
 }
 const resetInput=bindHelm({canvas:battle,atlas:board,active:()=>screen==="game"&&!!session&&!dialog.open,
-  boxAllowed:(touch,add)=>playable()&&(!touch||selectMore||add),pick:hit,box:pickBox,changed:syncCamera});
+  boxAllowed:(touch,add)=>playable()&&(!touch||selectMore||add),pick:hit,box:pickBox,changed:()=>{orbitTween=null;syncCamera();}});
 let focusedCell={x:6.5,y:6.5};
 battle.addEventListener("keydown",e=>{
   const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
@@ -510,7 +525,7 @@ function paintMini(f){
 mini.addEventListener("pointerup",e=>{
   const r=mini.getBoundingClientRect(),s=Math.min(mini.width,mini.height-10)/SIZE*.88;
   const x=(e.clientX-r.left)*mini.width/r.width,y=(e.clientY-r.top)*mini.height/r.height;
-  board.camera.zoom=Math.max(1.55,board.camera.zoom);
+  orbitTween=null;board.camera.zoom=Math.max(1.55,board.camera.zoom);
   board.camera.x=(x-(mini.width-s*SIZE)/2)/s;board.camera.y=(y-(mini.height-s*SIZE)/2)/s;
   board.camera.constrain();syncCamera();tune("select");
 });
@@ -560,7 +575,7 @@ function panel(force=false){
     r:f.sites.find(p=>p.id===active.site)?.radius??0}:null;
   const action=active?.kind==="capture"?"前往占领":active?.kind==="attack"?"进攻目标":"下达航令";
   const focus=$("#order-focus");focus.hidden=$("#order-controls").hidden=!active;
-  if(active){text($("#commit-order"),action);focus.dataset.intent=active.kind;placeOrder(active);}
+  if(active){text($("#commit-order span"),action);focus.dataset.intent=active.kind;placeOrder(active);}
   const receipt=active?null:session.receipt;
   $("#command-panel").dataset.receipt=receipt?(receipt.pending?"pending":"ok"):"";
   text($("#command-state"),active?active.ids.length+" 艘舰 · 航令预览":"");
@@ -794,7 +809,15 @@ document.addEventListener("pointerup",unlock,{capture:true,passive:true});
 document.addEventListener("keydown",unlock,{capture:true,passive:true});
 $("#zoom-in").onclick=()=>{board.camera.at(board.camera.zoom*1.32);syncCamera();};
 $("#zoom-out").onclick=()=>{board.camera.at(board.camera.zoom/1.32);syncCamera();};
-$("#zoom-reset").onclick=()=>{board.camera.reset();syncCamera();};
+$("#zoom-reset").onclick=()=>{orbitTween=null;board.camera.reset();syncCamera();};
+function orbitView(step){
+  if(!board.detail){board.camera.orbit(step);syncCamera();}
+  else orbitTween={at:performance.now(),from:board.camera.yaw,to:(orbitTween?.to??board.camera.yaw)+step};
+  tune("select");
+}
+$("#orbit-left").onclick=()=>orbitView(-Math.PI/8);
+$("#orbit-right").onclick=()=>orbitView(Math.PI/8);
+$("#helm-bearing").onclick=()=>{orbitTween=null;board.camera.yaw=.72;board.camera.pitch=null;syncCamera();tune("select");};
 $("#commit-order").onclick=()=>void confirmOrder();
 $("#undo-order").onclick=cancelOrder;
 $("#hide-role").onclick=()=>{roleOpen=false;panel(true);};
@@ -820,6 +843,8 @@ window.addEventListener("keydown",e=>{
   if(e.key==="Escape"){if(intent.value)cancelOrder();else clear();}
   if(e.key==="Enter"&&intent.value&&!/^(BUTTON|CANVAS)$/.test(e.target.tagName)){e.preventDefault();void confirmOrder();}
   if(e.key.toLowerCase()==="a")all();
+  if(e.key.toLowerCase()==="q")orbitView(-Math.PI/8);
+  if(e.key.toLowerCase()==="e")orbitView(Math.PI/8);
   const types=Object.keys(TYPES);if(["1","2","3"].includes(e.key))buy(types[+e.key-1]);
 });
 window.addEventListener("resize",()=>{if(screen==="editor")drawChart();});
@@ -836,6 +861,11 @@ function animation(now){
   const elapsed=Math.min(.12,(now-last)/1000);last=now;
   if(screen==="game"&&session){
     const s=session,engine=s.game||s.playback?.game;
+    if(orbitTween){
+      const t=clamp((now-orbitTween.at)/220,0,1),k=t*t*(3-2*t);
+      board.camera.yaw=orbitTween.from+(orbitTween.to-orbitTween.from)*k;syncCamera();
+      if(t>=1)orbitTween=null;
+    }
     if(engine&&!s.paused&&!s.seeking&&(engine.winner===null||s.frame.tick<s.record?.finished)){
       s.acc+=elapsed*s.speed;
       if(s.acc>=DT){
@@ -851,6 +881,7 @@ function animation(now){
     if(board.plan)placeOrder(board.plan);
     if(s.finished&&!s.shown&&!dialog.open&&now>=s.outcomeAt)endDialog();
   }
+  else if(screen==="home"&&document.visibilityState!=="hidden")hero?.(now/1000,board.detail);
   requestAnimationFrame(animation);
 }
 requestAnimationFrame(animation);

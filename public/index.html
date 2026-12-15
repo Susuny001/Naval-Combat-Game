@@ -26,6 +26,7 @@
 <section id="home" class="view title-screen" aria-label="主菜单">
   <div class="title-visual" aria-hidden="true"></div>
   <div class="title-grid" aria-hidden="true"></div>
+  <canvas id="title-sea" hidden aria-hidden="true"></canvas>
   <div class="title-menu">
     <span class="title-english">T I D E L I N E</span>
     <h1>潮汐<span>战线</span></h1>
@@ -86,12 +87,20 @@
       <button id="battle-log" type="button" class="text-btn"><svg><use href="/assets/icons.svg#layers"/></svg>战况</button>
     </div>
     <div class="battle-flank view-controls" aria-label="地图视角">
-      <button id="zoom-in" class="icon-btn" title="放大" aria-label="放大地图">＋</button>
-      <button id="zoom-out" class="icon-btn" title="缩小" aria-label="缩小地图">−</button>
-      <button id="zoom-reset" class="icon-btn" title="恢复全图" aria-label="恢复全图">全图</button>
+      <div class="helm-rotation">
+        <button id="orbit-left" class="helm-control" title="左转（Q）" aria-label="向左旋转镜头" type="button"><svg><use href="/assets/icons.svg#rotate"/></svg></button>
+        <button id="helm-bearing" class="helm-bearing" type="button" aria-label="恢复镜头朝向" title="恢复镜头朝向"><svg><use href="/assets/icons.svg#compass"/></svg></button>
+        <button id="orbit-right" class="helm-control helm-right" title="右转（E）" aria-label="向右旋转镜头" type="button"><svg><use href="/assets/icons.svg#rotate"/></svg></button>
+      </div>
+      <div class="helm-scale">
+        <button id="zoom-out" class="helm-control" title="缩小" aria-label="缩小地图" type="button"><svg><use href="/assets/icons.svg#minus"/></svg></button>
+        <button id="zoom-reset" class="helm-control" title="恢复全图" aria-label="恢复全图" type="button">全图</button>
+        <button id="zoom-in" class="helm-control" title="放大" aria-label="放大地图" type="button"><svg><use href="/assets/icons.svg#plus"/></svg></button>
+      </div>
     </div>
     <div id="battle-announcement" class="battle-announcement" hidden aria-live="polite"><b></b><small></small></div>
     <div class="canvas-wrap battle-canvas">
+      <canvas id="sea3d" hidden aria-hidden="true"></canvas>
       <canvas id="battle" aria-label="战术海图：先选己方舰队，再选航点。右键可以直接出航" tabindex="0"></canvas>
       <div id="board-veil" class="veil" hidden><b>已暂停</b><button id="resume-board" class="primary" type="button">继续对局</button></div>
     </div>
@@ -101,7 +110,7 @@
     </aside>
     <div class="order-focus" id="order-focus" hidden>
       <div class="order-focus-caption"><small id="command-state">待发航令</small><strong id="command-target"></strong></div>
-      <div id="order-controls"><button id="undo-order" class="secondary small" type="button" aria-label="撤销待发指令"><svg><use href="/assets/icons.svg#close"/></svg></button><button id="commit-order" class="primary small" type="button">下达</button></div>
+      <div id="order-controls"><button id="undo-order" class="secondary small" type="button" aria-label="撤销待发指令"><svg><use href="/assets/icons.svg#close"/></svg></button><button id="commit-order" class="primary small" type="button"><svg><use href="/assets/icons.svg#course"/></svg><span>下达</span></button></div>
     </div>
     <div class="tactical-readout">
       <div class="inspector-body" id="site-info"></div>

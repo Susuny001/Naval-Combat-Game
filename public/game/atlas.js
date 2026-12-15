@@ -2,6 +2,7 @@ import {SIZE,PALETTE,clamp} from "./rules.js";
 import {corner} from "./nav.js";
 import {BattleCamera,Camera,MAP_MARGIN} from "./helm.js";
 import {SeaFx} from "./effects.js";
+import {SeaScene} from "./sea3d.js";
 
 const TAU=Math.PI*2, margin=MAP_MARGIN;
 const circle=(ctx,x,y,r)=>{ctx.beginPath();ctx.arc(x,y,Math.max(.001,r),0,TAU);};
@@ -13,7 +14,8 @@ const names={base:"总基地",camp:"营地",beacon:"潮灯"};
 
 export class Atlas {
   constructor(canvas,{editor=false}={}){
-    this.canvas=canvas;this.ctx=canvas.getContext("2d",{alpha:false});this.editor=editor;
+    this.canvas=canvas;this.editor=editor;this.ctx=canvas.getContext("2d",{alpha:!editor});
+    this.scene=editor?null:new SeaScene(document.getElementById("sea3d"));this.rasterOn=false;
     this.back=document.createElement("canvas");this.light=document.createElement("canvas");this.fx=new SeaFx();this.texture=new Map();
     this.preference=matchMedia("(prefers-reduced-motion: reduce)");
     this.lowDevice=(navigator.deviceMemory??8)<=4||(navigator.hardwareConcurrency??8)<=4;
@@ -32,15 +34,17 @@ export class Atlas {
     this.camera.viewport?.(w,h);
     return this.camera.world((cx-rect.left)/w,(cy-rect.top)/h,bounded);
   }
-  screen(p){
-    const t=this.camera.transform(this.camera.width,this.camera.height);
-    return {x:t.a*p.x+t.c*p.y+t.x,y:t.b*p.x+t.d*p.y+t.y};
+  screen(p,height=0){
+    const t=this.camera.transform(this.camera.width,this.camera.height),x=p.rawX??p.x,y=p.rawY??p.y;
+    return {x:t.a*x+t.c*y+t.x,y:t.b*x+t.d*y+t.y-t.up*height};
   }
   resize(width,height,detail){
     const ratio=Math.min(detail===2?1.85:1.35,devicePixelRatio||1,1660/width,1320/height);
     const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
-    if(this.canvas.width===w&&this.canvas.height===h&&this.back.width)return;
-    this.canvas.width=w;this.canvas.height=h;
+    const raster=!this.scene?.ok;
+    if(this.canvas.width===w&&this.canvas.height===h&&raster===this.rasterOn)return;
+    this.canvas.width=w;this.canvas.height=h;this.rasterOn=raster;
+    if(!raster)return;
     this.back.width=this.back.height=this.editor?w:1120;
     this.light.width=w;this.light.height=h;
     this.water();
@@ -103,27 +107,34 @@ export class Atlas {
     const rect=this.canvas.getBoundingClientRect(),width=rect.width,height=rect.height;
     if(!width||!height)return;
     const detail=this.detail;this.resize(width,height,detail);const c=this.ctx;
-    const n=this.canvas.width,m=this.canvas.height,bn=this.back.width/(SIZE+2*margin);
+    const n=this.canvas.width,m=this.canvas.height,bn=this.back.width/(SIZE+2*margin),gl=this.scene?.ok;
+    this.elapse+=elapsed;
+    if(!this.editor)this.fx.snapshot(frame,this.elapse);
+    // Update visible poses once; the GPU models and input/highlights share them.
+    for(const u of frame.units??[])this.fx.unit(u,selected.has(u.id),this.elapse,elapsed,detail);
+    this.fx.prune(this.elapse);
     let s;
     if(this.editor){
       c.setTransform(1,0,0,1,0,0);c.drawImage(this.back,0,0);
       s=n/(SIZE+2*margin);c.setTransform(s,0,0,s,margin*s,margin*s);
     }else{
       this.camera.viewport(width,height);
-      // Pick the exact same layout from CSS dimensions in both the renderer and input.
-      // A high-DPI phone must not accidentally select the desktop camera preset.
       const p=this.camera.transform(width,height),rx=n/width,ry=m/height;
       const t={a:p.a*rx,b:p.b*ry,c:p.c*rx,d:p.d*ry,x:p.x*rx,y:p.y*ry,s:p.s*rx};
-      c.setTransform(1,0,0,1,0,0);c.drawImage(this.light,0,0);
-      c.setTransform(t.a/bn,t.b/bn,t.c/bn,t.d/bn,t.x-(t.a+t.c)*margin,t.y-(t.b+t.d)*margin);
-      c.drawImage(this.back,0,0);
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,n,m);
+      if(gl)this.scene.draw(frame,this.camera,this.fx.units,this.elapse,width,height,detail);
+      else{
+        c.drawImage(this.light,0,0);
+        c.setTransform(t.a/bn,t.b/bn,t.c/bn,t.d/bn,t.x-(t.a+t.c)*margin,t.y-(t.b+t.d)*margin);
+        c.drawImage(this.back,0,0);
+      }
       c.setTransform(t.a,t.b,t.c,t.d,t.x,t.y);
       s=t.s;
+      if(!gl)this.fx.water(c,this.elapse,detail);
     }
-    this.elapse+=elapsed;
-    if(!this.editor){this.fx.snapshot(frame,this.elapse);this.fx.water(c,this.elapse,detail);}
     for(const p of frame.sites){
-      this.drawSite(p,focus===p.id);
+      if(gl)this.markSite(p,focus===p.id);
+      else this.drawSite(p,focus===p.id);
       if(this.editor){
         c.font=".225px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillStyle="#e5e9cb";
         c.fillText(names[p.kind],p.x,p.y+(p.y>11?-.59:.67));
@@ -133,18 +144,18 @@ export class Atlas {
       const t=clamp((frame.time-j.start)/(j.end-j.start),0,1),x=j.x+(j.tx-j.x)*t,y=j.y+(j.ty-j.y)*t;
       const dx=j.tx-j.x,dy=j.ty-j.y,h=Math.atan2(dy,dx);
       if(detail){
-        c.strokeStyle=PALETTE[j.team]+"59";c.lineWidth=.115;
+        c.strokeStyle=PALETTE[j.team]+"63";c.lineWidth=.14;
         line(c,j.x+(x-j.x)*.68,j.y+(y-j.y)*.68,x,y);
       }
-      c.strokeStyle="#b4faf2";c.lineWidth=.032;
+      c.strokeStyle="#b4faf2";c.lineWidth=.037;
       line(c,j.x+(x-j.x)*.75,j.y+(y-j.y)*.75,x,y);
-      c.fillStyle="#f8ffdc";c.beginPath();c.ellipse(x,y,.12,.061,h,0,TAU);c.fill();
+      c.fillStyle="#f8ffdc";c.beginPath();c.ellipse(x,y,.14,.061,h,0,TAU);c.fill();
     }
     for(const u of frame.units??[]){
-      const q=this.fx.unit(u,selected.has(u.id),this.elapse,elapsed,detail);
-      this.drawUnit(u,q,selected.has(u.id),s,width,detail);
+      const q=this.fx.units.get(u.id);
+      if(gl)this.markVessel(u,q,selected.has(u.id),s,width,detail);
+      else this.drawUnit(u,q,selected.has(u.id),s,width,detail);
     }
-    this.fx.prune(this.elapse);
     if(!this.editor)this.fx.draw(c,this.elapse,detail);
     if(this.plan)this.drawPlan(this.plan);
     if(this.route){
@@ -161,6 +172,47 @@ export class Atlas {
       c.fillStyle="#76ecc831";c.strokeStyle="#a8ffe2";c.lineWidth=.025;c.beginPath();
       this.drag.forEach((p,i)=>{if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);});c.closePath();c.fill();c.stroke();
     }
+  }
+  markSite(p,focus){
+    const c=this.ctx,r=p.radius,color=PALETTE[p.owner]??PALETTE[0];
+    c.save();c.translate(p.x,p.y);
+    if(p.block){c.strokeStyle=color+"69";c.lineWidth=.017;c.setLineDash([.075,.065]);circle(c,0,0,p.block);c.stroke();c.setLineDash([]);}
+    if(focus){
+      c.strokeStyle="#fee7ac";c.lineWidth=.027;circle(c,0,0,r+.10);c.stroke();
+    }
+    for(let team=1;team<=2;team++){
+      const progress=p.progress?.[team]??0;if(!progress||!p.duration)continue;
+      c.strokeStyle=PALETTE[team];c.lineWidth=.060;c.lineCap="round";
+      c.beginPath();c.arc(0,0,r+.16+(team-1)*.10,-Math.PI/2,-Math.PI/2+TAU*clamp(progress/p.duration,0,1));c.stroke();
+    }
+    if(p.choice){
+      const y=-r-.19;poly(c,[[0,y-.08],[.078,y],[0,y+.08],[-.078,y]]);c.fillStyle="#f6e6ad";c.fill();
+    }
+    if(p.kind!=="base"&&p.owner&&p.maxHp&&p.hp<p.maxHp){
+      c.fillStyle="#071e29";c.fillRect(-r*.70,r+.15,r*1.40,.060);c.fillStyle=color;
+      c.fillRect(-r*.70,r+.15,r*1.40*clamp(p.hp/p.maxHp,0,1),.049);
+    }
+    c.restore();
+  }
+  markVessel(u,q,selected,s,css,detail){
+    if(!q)return;
+    const col=PALETTE[u.team],c=this.ctx,b=Math.max(.144,5.7/(s/(this.canvas.width/css)));
+    c.save();c.translate(q.x,q.y);
+    if(selected){
+      const p=detail?Math.max(0,1-(this.elapse-q.pickAt)/.30):0,bound=b*(2.30+p*.65);
+      c.strokeStyle=col+"6e";c.lineWidth=.021;circle(c,0,0,bound);c.stroke();
+      c.strokeStyle="#d7ffeb";c.lineWidth=.038;c.lineCap="round";
+      for(let i=0;i<4;i++){const a=TAU*i/4+.24;c.beginPath();c.arc(0,0,bound,a,a+.38);c.stroke();}
+    }
+    if(selected||u.hp<u.maxHp){
+      const f=clamp(u.hp/u.maxHp,0,1),ghost=clamp(q.hpGhost/u.maxHp,0,1);
+      const view=this.camera.yaw,dx=Math.cos(view),dz=-Math.sin(view),below=.26;
+      c.translate(Math.sin(view)*below,Math.cos(view)*below);c.rotate(Math.atan2(dz,dx));
+      c.fillStyle="#061b27";c.fillRect(-b*1.02,b*.7,b*2.04,.054);
+      if(detail&&ghost>f){c.fillStyle="#ffc18f";c.fillRect(-b*1.02,b*.7,b*2.04*ghost,.044);}
+      c.fillStyle=f<.31?"#fcc18e":col;c.fillRect(-b*1.02,b*.7,b*2.04*f,.042);
+    }
+    c.restore();
   }
   drawPlan(plan){
     const c=this.ctx,accent=plan.kind==="attack"?"#ffbda3":plan.kind==="capture"?"#ffe5a6":"#a1fff0";

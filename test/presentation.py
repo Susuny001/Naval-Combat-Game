@@ -75,18 +75,29 @@ def run_match(browser, origin, phone):
     # Clearly exercise the real training settings via the UI, not the production rules.
     base=page.locator("details").filter(has=page.get_by_text("总基地",exact=True))
     base.locator("summary").click()
-    base.get_by_label("耐久",exact=True).fill("2500")
+    base.get_by_label("耐久",exact=True).fill("2000")
     base.locator("summary").click()
+    practice=page.locator("details").filter(has=page.get_by_text("单机对手",exact=True))
+    practice.locator("summary").click()
+    practice.get_by_label("购兵间隔 / 秒",exact=True).fill("13")
+    practice.locator("summary").click()
     page.get_by_role("button",name="保存规则").click()
     press("#solo")
     page.wait_for_timeout(550)
     press("#speed");press("#speed")
-    for kind in ("fast","regular","cannon","fast","regular","cannon","regular","regular","cannon"):
+    for kind in ("fast","regular","cannon","fast","regular","cannon","regular","regular","regular"):
         press(f"[data-buy='{kind}']")
         page.wait_for_timeout(85)
     expect(page.locator("#unit-count")).to_contain_text("9 /")
-    expect(page.locator("#hp-two")).to_have_text("2,500")
+    expect(page.locator("#hp-two")).to_have_text("2,000")
     press("#select-all")
+    if os.environ.get("TIDELINE_FORCE_GL")=="1":
+        expect(page.locator("#sea3d")).to_have_attribute("data-renderer","webgl2")
+    yaw=page.locator("#battle").get_attribute("data-camera-yaw")
+    press("#orbit-right")
+    expect(page.locator("#battle")).not_to_have_attribute("data-camera-yaw",yaw)
+    page.wait_for_timeout(430)
+    press("#helm-bearing")
     map_=page.locator("#battle")
     if phone:
         map_.tap(position=cell(page,10.5,10.5));page.wait_for_timeout(510)
@@ -101,10 +112,18 @@ def run_match(browser, origin, phone):
     page.locator("#role-buttons button").nth(1).click()
     page.wait_for_timeout(650)
     def strike():
+        if page.locator('#dialog[data-kind=outcome]').is_visible():
+            return
         press("#select-all")
         enemy=cell(page,.5,.5)
         if phone:
-            map_.tap(position=enemy);page.wait_for_timeout(560);press("#commit-order")
+            loc=page.locator("#commit-order")
+            for h in (.39,.12):
+                if page.locator('#dialog[data-kind=outcome]').is_visible():return
+                if loc.is_visible():break
+                map_.tap(position=battlefield_point(map_,.5,.5,h))
+                page.wait_for_timeout(650)
+            if loc.is_visible():loc.tap(timeout=2500)
         else:
             map_.click(position=enemy,button="right")
     if phone:press("#zoom-reset")
@@ -145,7 +164,9 @@ try:
     assert line.startswith("HTTP "),server.stderr.read()
     url="http://127.0.0.1:"+line.split()[-1]+"/"
     with sync_playwright() as pw:
-        b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None,args=["--no-sandbox"])
+        args=["--no-sandbox"]
+        if os.environ.get("TIDELINE_FORCE_GL")=="1":args.extend(["--use-angle=swiftshader","--enable-unsafe-swiftshader"])
+        b=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or None,args=args)
         selected=os.environ.get("TIDELINE_RECORD","both")
         if selected in ("desktop","both"):run_match(b,url,False)
         if selected in ("phone","both"):run_match(b,"http://127.0.0.1:8767/" if apk else url,True)

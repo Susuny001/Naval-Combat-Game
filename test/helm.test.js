@@ -36,3 +36,15 @@ test("the full-screen diagonal chart projects to game coordinates in both orient
     const ext=cam.world(.53,.46,false);close(ext.x,old.x);close(ext.y,old.y);
   }
 });
+
+test("full orbit and elevation preserve the same cell and clamp pitch",()=>{
+  const cam=new BattleCamera();cam.viewport(1278,792);
+  cam.focus(1);
+  for(let i=0;i<16;i++){
+    cam.orbit(.43,i%2?-.18:.26);
+    assert.ok(cam.elevation>=.38&&cam.elevation<=1.16);
+    const t=cam.transform(1278,792),[x,y]=[10.15,2.337];
+    const q=cam.world((t.a*x+t.c*y+t.x)/1278,(t.b*x+t.d*y+t.y)/792,false);
+    assert.ok(Math.hypot(q.x-x,q.y-y)<1e-8);
+  }
+});
