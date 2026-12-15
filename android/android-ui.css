@@ -1,0 +1,8 @@
+html[data-android-bundle] #profile,
+html[data-android-bundle] #replays-btn,
+html[data-android-bundle] #install{display:none!important}
+html[data-android-bundle] .home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-android-bundle] .tile-icon{font-style:normal}
+@media(max-width:520px){
+  html[data-android-bundle] .home-grid{grid-template-columns:1fr}
+}
