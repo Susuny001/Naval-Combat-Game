@@ -1,0 +1,11 @@
+node_modules
+.npm-cache
+.test-pg
+.test-artifacts
+dist
+naval-data
+.env*
+.git
+*.sqlite*
+*.apk
+*.jks

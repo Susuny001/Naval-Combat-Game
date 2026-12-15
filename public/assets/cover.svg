@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 552">
+<defs>
+  <radialGradient id="water" cx="59%" cy="51%" r="69%"><stop stop-color="#327b79"/><stop offset=".55" stop-color="#16414c"/><stop offset="1" stop-color="#091b25"/></radialGradient>
+  <linearGradient id="land" x2="1" y2="1"><stop stop-color="#e1cda0"/><stop offset=".62" stop-color="#809b81"/><stop offset="1" stop-color="#4b6f67"/></linearGradient>
+  <linearGradient id="crest" x1=".2" x2=".8" y2="1"><stop stop-color="#befad7"/><stop offset="1" stop-color="#45b29e"/></linearGradient>
+  <linearGradient id="trail" x1="0" x2="1"><stop stop-color="#8bf5ce" stop-opacity="0"/><stop offset="1" stop-color="#8bf5ce" stop-opacity=".58"/></linearGradient>
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="rotate(-16)"><path d="M40 0H0V40" fill="none" stroke="#b0e4d4" opacity=".085"/></pattern>
+  <pattern id="grain" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M1 2h.4m3 5h.6m3-4h.6m.8 5h.3" stroke="#f0edd1" opacity=".29" stroke-linecap="round"/></pattern>
+  <filter id="texture" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".57" numOctaves="3" stitchTiles="stitch" result="t"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer><feBlend in="SourceGraphic" mode="soft-light"/></filter>
+  <path id="north" d="M575-22 780 0c32 14 49 38 36 60-9 15-48 12-58 33-14 28-17 36-52 45-27 7-40-9-67 6-36 19-75 24-90-2-12-21 2-40-12-58-31-38-21-82 38-106z"/>
+  <path id="south" d="M832 395c-20-21-51-15-66 4-18 17-13 28-45 36-14 4-28 2-37 11-11 10-7 26-17 32-21 13-43 0-61 15-9 8-15 27-4 59h275V419z"/>
+  <path id="island" d="M495 203c10-13 19-19 36-15 27 7 36 20 35 30-1 19-16 17-20 25-7 15-15 25-33 23-15-2-18-11-31-17-11-5-10-26 13-46z"/>
+</defs>
+<rect width="864" height="552" fill="url(#water)" filter="url(#texture)"/><rect width="864" height="552" fill="url(#grid)"/>
+<g fill="none" stroke="#72c0b4">
+  <use href="#north" stroke-width="33" opacity=".08"/><use href="#north" stroke-width="21" opacity=".16"/><use href="#north" stroke-width="11" opacity=".27"/>
+  <use href="#south" stroke-width="35" opacity=".10"/><use href="#south" stroke-width="23" opacity=".21"/><use href="#south" stroke-width="12" opacity=".25"/>
+  <use href="#island" stroke-width="32" opacity=".11"/><use href="#island" stroke-width="22" opacity=".17"/><use href="#island" stroke-width="12" opacity=".3"/>
+</g>
+<g fill="url(#land)" stroke="#ece0b4" stroke-width="1.4"><use href="#north"/><use href="#south"/><use href="#island"/></g>
+<g fill="url(#grain)"><use href="#north"/><use href="#south"/><use href="#island"/></g>
+<g fill="none" stroke="#35564e" opacity=".48" stroke-width="1.2">
+  <path d="M624-7c-51 35-36 73-13 91 32 24 128 4 145-30 14-28-13-62-17-70M650-7c-34 28-27 58-8 67 28 13 82 2 91-18 8-18-9-40-9-50M680 7c-22 14-15 27-3 34 12 3 29-6 32-15 2-8-12-18-29-19z"/>
+  <path d="M608 536c18-40 66-26 84-52 15-24 51-12 79-46 19-24 63-13 91 4M645 546c21-31 58-24 79-48 15-17 45-14 65-39 14-17 49-10 76 6M713 550c20-23 42-28 64-43 21-16 53-19 84-7"/>
+</g>
+<g fill="none" stroke="#adf0d4" opacity=".22">
+  <path d="M207 375c102-95 169-10 281-37 110-27 180-137 315-158M174 390c131-86 188 10 318-23 112-28 186-140 333-165M204 417c95-52 191 6 298-25 158-47 185-155 358-160M266 445c78-23 149 10 243-20 131-42 195-124 351-156M311 481c100 6 198-26 270-63 124-67 174-100 279-114"/>
+  <path d="M253 119c129 37 190-15 243-49 46-30 78-33 111-24M285 137c107 15 132-5 212-51M194 155c37 13 113 39 201 16" stroke-dasharray="4 8"/>
+</g>
+<g transform="translate(527 223)">
+  <circle r="89" fill="none" stroke="#d4f4db" stroke-opacity=".26" stroke-dasharray="4 6"/>
+  <circle r="59" fill="none" stroke="#d4f4db" stroke-opacity=".47"/><circle r="31" fill="none" stroke="#d4f4db" stroke-opacity=".55"/>
+  <path d="M-109 0H109M0-107V107" fill="none" stroke="#d4f4db" stroke-opacity=".31" stroke-dasharray="3 6"/>
+  <path d="M-8 4 0-8 8 4v8h-16z" fill="#162c36" stroke="#fff3c4" stroke-width="2"/><path d="M0-11v-8m-11 10-5-5m27 5 5-5" stroke="#ffe0a0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M48-51h51l16-15h67" fill="none" stroke="#d3e9cc" stroke-width="1" opacity=".65"/>
+  <text x="119" y="-75" fill="#e1eacc" font-family="monospace" font-size="10" letter-spacing="2">TIDE BEACON</text>
+</g>
+<g transform="translate(596 348) rotate(-21)">
+  <path d="M-151-25Q-20-8 6 0-21 7-151 23L-75 2z" fill="url(#trail)"/>
+  <path d="M-152-22c58 5 110 13 137 21M-145 23c58-5 104-14 129-22" fill="none" stroke="#a9f4d8" opacity=".31"/>
+  <path d="M34 1 12 14-26 12-34 4-29-9 11-13z" fill="#153747" stroke="#b2edcf" stroke-width="2.1"/>
+  <path d="M27 1 10 8h-34V-5l34-3z" fill="url(#crest)"/>
+  <path d="M-14-8H0v15h-14z" fill="#173d48"/><path d="M-12-8h10v4h-10z" fill="#f1e7b4"/>
+  <path d="M26 1h23" stroke="#b6e8d2" stroke-width="1.5"/>
+</g>
+<g transform="translate(671 390) rotate(-25)" opacity=".73"><path d="M-65-8 2-1l-67 10 27-8z" fill="#81dbbd" opacity=".25"/><path d="m20 0-11 7-22-3v-8l22-3z" fill="#143544" stroke="#a8d5ba" stroke-width="1.5"/></g>
+<g transform="translate(762 245) rotate(135)" opacity=".84"><path d="m21 0-15 8-22-2V-6l22-2z" fill="#503b42" stroke="#f3a086" stroke-width="1.3"/><path d="M-70-11-6 0l-64 12 30-12z" fill="#e99783" opacity=".2"/></g>
+<g transform="translate(743 103)" fill="none" stroke="#fff0cb" opacity=".8"><path d="m0-20 5 16 15 4-15 4-5 17-5-17-15-4 15-4z"/><circle r="28" stroke-opacity=".42"/><text x="-3.5" y="-35" fill="#fff0cb" stroke="none" font-size="10" font-family="monospace">N</text></g>
+</svg>

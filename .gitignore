@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.npm-cache/
+.test-pg/
+.test-artifacts/
+naval-data/
+dist/
+android/.gradle/
+android/local.properties
+android/app/build/
+*.sqlite
+*.sqlite-*
+*.apk
+*.keystore
+*.jks

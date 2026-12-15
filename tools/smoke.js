@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createService} from "../server/index.js";
+const server=await createService({sqlitePath:":memory:",production:false,origin:"",databaseUrl:"",invite:""});
+try{
+  const {port}=await server.listen(),base="http://127.0.0.1:"+port;
+  const html=await fetch(base+"/");
+  assert.equal(html.status,200);assert.match(await html.text(),/<canvas id="battle"/);
+  for(const path of ["/styles.css","/app.js","/game/engine.js","/manifest.webmanifest","/sw.js","/assets/icon-512.png"]){
+    const r=await fetch(base+path);assert.equal(r.status,200,path);await r.arrayBuffer();
+  }
+  const health=await fetch(base+"/api/health").then(r=>r.json());assert.equal(health.ok,true);
+  const raw=await fetch(base+"/.env");assert.equal(raw.status,404);
+  console.log("HTTP smoke passed: page, build assets, server health, private files blocked.");
+}finally{await server.close();}

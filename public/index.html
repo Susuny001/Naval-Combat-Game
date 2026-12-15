@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081921">
+<meta name="description" content="潮汐战线 · 两支舰队，一片海峡。单机、实时联机与自制海图。">
+<link rel="icon" href="/assets/mark.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/styles.css">
+<title>潮汐战线 · TIDELINE</title>
+</head>
+<body data-view="home">
+<a class="skip" href="#main">跳到内容</a>
+<header class="topbar">
+  <button id="brand" type="button" class="brand" aria-label="潮汐战线首页">
+    <img src="/assets/mark.svg" width="39" height="39" alt=""><span>潮汐战线<small>TIDELINE</small></span>
+  </button>
+  <div class="top-right">
+    <span class="status"><i id="online-light"></i><span id="online-label">准备就绪</span></span>
+    <button id="audio" class="icon-btn" title="音效" aria-label="开关音效" aria-pressed="false"><svg><use href="/assets/icons.svg#sound"/></svg></button>
+    <button id="profile" class="profile-button"><svg><use href="/assets/icons.svg#user"/></svg><span>登录</span></button>
+  </div>
+</header>
+<main id="main">
+<section id="home" class="view home" aria-label="首页">
+  <div class="hero">
+    <div class="hero-text">
+      <div class="eyebrow"><i></i> 海图 001 <span></span> 折光海峡</div>
+      <h1>潮汐<span>战线</span></h1>
+      <p class="hero-lead">先抢下一座潮灯，<br>再决定战线往哪儿推。</p>
+      <div class="hero-actions">
+        <button class="primary big" id="solo"><svg><use href="/assets/icons.svg#play"/></svg>单人出航</button>
+        <button class="secondary big" id="multi"><svg><use href="/assets/icons.svg#signal"/></svg>联机大厅</button>
+      </div>
+    </div>
+    <img class="hero-art" src="/assets/cover.svg" alt="" width="864" height="552" fetchpriority="high">
+    <div class="hero-meta"><i></i> 13 × 13 <b>海峡图幅</b><span></span>01 <b>北向</b></div>
+  </div>
+  <div class="home-grid">
+    <button id="editor-btn" class="home-card">
+      <i class="tile-icon"><svg><use href="/assets/icons.svg#layers"/></svg></i>
+      <span><strong>海图工坊</strong><small>画一张海图，分享或用它开房</small></span>
+      <svg class="chevron"><use href="/assets/icons.svg#right"/></svg>
+    </button>
+    <button id="tuning-btn" class="home-card">
+      <i class="tile-icon"><svg><use href="/assets/icons.svg#sliders"/></svg></i>
+      <span><strong>单机调参</strong><small>局时、占领、单位与对手</small></span>
+      <svg class="chevron"><use href="/assets/icons.svg#right"/></svg>
+    </button>
+    <button id="replays-btn" class="home-card">
+      <i class="tile-icon"><svg><use href="/assets/icons.svg#replay"/></svg></i>
+      <span><strong>对局回放</strong><small>回看你参加过的联机对局</small></span>
+      <svg class="chevron"><use href="/assets/icons.svg#right"/></svg>
+    </button>
+  </div>
+  <footer class="home-footer"><span>青潮 <i></i> 赤汐</span><button class="text-btn" id="guide">玩法与操作</button><button class="text-btn" id="install" hidden>安装到手机</button></footer>
+</section>
+<section id="lobby" class="view container" hidden aria-label="联机大厅">
+  <div class="section-header">
+    <div><div class="eyebrow"><i></i> 在线港口</div><h2>联机大厅</h2><p>两名玩家就位后，由房主开局。</p></div>
+    <div class="actions"><button id="refresh-lobby" class="secondary"><svg><use href="/assets/icons.svg#replay"/></svg>刷新</button><button id="create-room" class="primary"><svg><use href="/assets/icons.svg#plus"/></svg>开房间</button></div>
+  </div>
+  <div id="room-card" hidden class="panel room-card"></div>
+  <div class="lobby-columns">
+    <article class="panel"><div class="panel-head"><h3>房间</h3><span class="count" id="room-count">0</span></div><div id="room-list" class="list"></div></article>
+    <article class="panel"><div class="panel-head"><h3>公开海图</h3><button id="lobby-editor" class="text-btn">去绘制</button></div><div id="map-list" class="list"></div></article>
+  </div>
+</section>
+<section id="game" class="view game-shell" hidden aria-label="对局">
+  <div class="game-head">
+    <div class="game-caption">
+      <button id="exit-game" type="button" class="icon-btn" aria-label="离开对局" title="离开对局"><svg><use href="/assets/icons.svg#left"/></svg></button>
+      <div class="caption-text"><div class="eyebrow"><i></i><span id="game-mode">单机训练</span></div><h2 id="game-title">折光海峡</h2></div>
+    </div>
+    <div class="telemetry" aria-label="对局数据">
+      <div class="meter"><svg><use href="/assets/icons.svg#coin"/></svg><span><small>金币</small><b id="money">50,000</b></span></div>
+      <div class="meter"><svg><use href="/assets/icons.svg#clock"/></svg><span><small>局时</small><b id="match-clock">00:00</b></span></div>
+      <div class="meter meter-supply"><svg><use href="/assets/icons.svg#drop"/></svg><span><small>补给倒计时</small><b id="supply-clock">00:30</b></span></div>
+    </div>
+    <div class="game-tools">
+      <button id="game-help" type="button" class="icon-btn" aria-label="玩法与操作" title="玩法与操作"><svg><use href="/assets/icons.svg#help"/></svg></button>
+      <button id="pause" type="button" class="secondary small">暂停</button><button id="speed" type="button" class="secondary small">1×</button>
+    </div>
+  </div>
+  <div class="replay-toolbar panel" id="replay-tools" hidden><label for="seek">回放进度</label><input id="seek" type="range" min="0" max="0" step="1" value="0"><output id="replay-time">00:00</output></div>
+  <div class="game-layout">
+    <article class="panel board-panel">
+      <div class="board-head"><span><i></i> 航区图 <small>13 × 13</small></span><span id="connection" class="connection">本地对局</span></div>
+      <div class="canvas-wrap"><canvas id="battle" aria-label="海战地图：点选己方单位，再点目的地" tabindex="0"></canvas><div id="board-veil" class="veil" hidden><b>已暂停</b><span>继续后时间才会流动</span></div></div>
+      <div class="board-toolbar">
+        <button id="select-all" class="secondary small"><svg><use href="/assets/icons.svg#select"/></svg>全选</button>
+        <button id="add-select" class="secondary small" aria-pressed="false"><svg><use href="/assets/icons.svg#plus"/></svg>加选</button>
+        <button id="clear-select" class="secondary small">清除</button>
+        <span id="selected-label">未选单位</span>
+      </div>
+    </article>
+    <aside class="game-sidebar">
+      <article class="panel fleets">
+        <div class="panel-head"><h3>基地耐久</h3><span id="my-team" class="chip">青潮</span></div>
+        <div class="team-hp"><span class="team-dot team-one"></span><b id="team-one-name">青潮</b><strong id="hp-one">—</strong><progress id="hp1" max="1" value="1" aria-label="青潮基地耐久"></progress></div>
+        <div class="team-hp foe"><span class="team-dot team-two"></span><b id="team-two-name">赤汐</b><strong id="hp-two">—</strong><progress id="hp2" max="1" value="1" aria-label="赤汐基地耐久"></progress></div>
+      </article>
+      <article class="panel shipyard" id="shipyard"><div class="panel-head"><h3>出航单位</h3><span id="unit-count">0 / 48</span></div><div class="unit-list" id="buy-units"></div></article>
+      <article class="panel inspector" id="site-panel"><div class="panel-head"><h3>海图观察</h3></div><div id="site-info" class="inspector-body"></div><div id="role-buttons" class="roles"></div></article>
+      <article class="panel chronicle"><div class="panel-head"><h3>海况记录</h3></div><ol id="events"></ol></article>
+    </aside>
+  </div>
+</section>
+<section id="editor" class="view container" hidden aria-label="海图工坊">
+  <div class="section-header"><div><div class="eyebrow"><i></i> 制图室</div><h2>海图工坊</h2><p>在 13 × 13 海域布置营地和潮灯。发布后，联机大厅可以选用。</p></div><div class="actions"><button class="secondary" id="restore-map">重置</button><button class="primary" id="publish-map"><svg><use href="/assets/icons.svg#signal"/></svg>发布海图</button></div></div>
+  <div class="editor-layout">
+    <article class="panel board-panel"><div class="board-head"><span><i></i> 海图草稿</span><span id="point-count">0 / 20</span></div><div class="canvas-wrap"><canvas id="chart" tabindex="0" aria-label="海图画布：选择地点类型后点击格子"></canvas></div></article>
+    <aside class="panel editor-sidebar">
+      <label for="map-title">海图名</label><input id="map-title" type="text" maxlength="28" required>
+      <div id="map-tools" class="map-tools"></div>
+      <p class="hint">两座基地各占一个角。其他据点放在内圈，之间至少隔开约两格。</p>
+      <div class="actions"><button id="test-map" class="primary">单机试玩</button><button id="share-map" class="secondary">导入 / 导出</button></div>
+      <p id="map-feedback" role="status"></p>
+    </aside>
+  </div>
+</section>
+</main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><div><div class="eyebrow"><i></i><span id="dialog-tag">潮汐战线</span></div><h2 id="dialog-title"></h2></div><button id="close-dialog" class="icon-btn" aria-label="关闭窗口"><svg><use href="/assets/icons.svg#close"/></svg></button></div>
+  <div id="dialog-body"></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
