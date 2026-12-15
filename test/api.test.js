@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {isBuiltin} from "node:module";
 import {createService} from "../server/index.js";
 import {postgresConfig} from "../server/storage.js";
 import {fullScenario} from "./scenario.js";
@@ -15,6 +16,10 @@ test("Neon configuration validates server TLS and strips URI overrides; only loo
   assert.throws(()=>postgresConfig("postgresql://demo@host.test/test?sslmode=disable"),/证书/);
   assert.equal(postgresConfig("postgresql://demo@127.0.0.1/test?sslmode=disable").ssl,false);
 });
-test("auth, room password, SSE state, authority, deduplication, reconnect, replay access, map publishing",async()=>{
+const sqliteAvailable=isBuiltin("node:sqlite");
+test("runtime without SQLite gives a clear local setup error", {skip:sqliteAvailable},async()=>{
+  await assert.rejects(createService({production:false,databaseUrl:"",sqlitePath:":memory:"}),/SQLite.*22\.15/);
+});
+test("SQLite: auth, rooms, SSE, reconnect, replay access and published maps", {skip:!sqliteAvailable},async()=>{
   await fullScenario();
 });

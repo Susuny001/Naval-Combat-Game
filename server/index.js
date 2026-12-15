@@ -394,7 +394,7 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
     console.log("Tideline ready on "+addr.port+" ["+app.store+"]");
     for(const sig of ["SIGINT","SIGTERM"])process.once(sig,()=>app.close().then(()=>process.exit(0)));
   }catch(e){
-    console.error("Tideline cannot start:",e.code||(/^(生产环境|PUBLIC_ORIGIN|DATABASE_URL|非本机)/.test(e.message)?e.message:"check database and deployment settings"));
+    console.error("Tideline cannot start:",e.code||(/^(生产环境|PUBLIC_ORIGIN|DATABASE_URL|非本机|本地 SQLite)/.test(e.message)?e.message:"check database and deployment settings"));
     process.exitCode=1;
   }
 }

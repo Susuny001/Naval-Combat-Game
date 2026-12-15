@@ -7,7 +7,7 @@ Naval Combat Game
 
 ## 启动
 
-需要 Node.js **22.15+**，部署建议用 **24 LTS**。网页、API 和实时连接同端口，无需另开前端服务器或配置跨域。
+本地使用 SQLite 需要 Node.js **22.15+**（推荐 **24 LTS**）。联机使用 PostgreSQL 时支持 **Node.js 20.20.0+**，不需要 SQLite。网页、API 和实时连接同端口，无需另开前端服务器或配置跨域。
 
     npm ci --ignore-scripts
     npm run build
@@ -28,7 +28,7 @@ Naval Combat Game
 
 | 项 | 设置 |
 | --- | --- |
-| Node 运行时 | 24 LTS |
+| Node 运行时 | TRAE 固定 **20.20.0** 可用（需 PostgreSQL）；自有服务器建议 24 LTS |
 | 安装与构建 | `npm ci --omit=dev --ignore-scripts && npm run build` |
 | 启动 | `npm start` |
 | 监听 | `HOST=0.0.0.0`，端口读取平台的 `PORT`（默认 3000） |
@@ -53,7 +53,7 @@ Naval Combat Game
 - 本机用 `.env` 保存私密设置时，用 `node --env-file=.env server/index.js` 启动；部署端由平台注入变量。
 - 引擎：地图尺寸与碰撞、迂回寻路、经济、争夺进度、友伤、基地胜负、AI、确定性回放。
 - API：注册和 ID 顺序、登录/资料、地图发布、房间密码、实时推送、指令归属和去重、断线续接、回放访问控制。
-- PostgreSQL 版：为本机单独创建一个空库，名称以 `tideline_test_` 开头，设置 `TEST_DATABASE_URL` 后运行 `npm run test:postgres`。该测试显式拒绝远程数据库，并验证重启后仍可读账号、地图和回放。
+- PostgreSQL 版：为本机单独创建一个空库，名称以 `tideline_test_` 开头，设置 `TEST_DATABASE_URL` 后运行 `npm run test:postgres`、`npm run smoke`。前者验证联机流程及重启持久化，后者验证正式配置下的 HTTP 启动和页面。两者均拒绝远程数据库；不要把生产连接串用作测试变量。
 - 浏览器端到端：先 `npm run build`，再用装有 Python Playwright 与 Chromium 的电脑运行 `python3 test/browser.py`。测试用临时服务、两个浏览器上下文和自己的测试账号，不涉及线上库。测试截图不会被提交。
 
 发布前仍需在实际部署域名执行一次：健康检查 → Mai 注册并确认 ID 1 → 朋友注册 → 开密码房 → 两个浏览器开始 → 控制单位 → 刷新重新入场 → 对局结束后看回放。

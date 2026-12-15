@@ -1,4 +1,3 @@
-import {DatabaseSync} from "node:sqlite";
 import {mkdirSync} from "node:fs";
 import {dirname,resolve} from "node:path";
 import {gzipSync,gunzipSync} from "node:zlib";
@@ -51,6 +50,11 @@ export async function openStorage({databaseUrl="",sqlitePath=resolve("naval-data
     query=async (sql,values=[]) => (await pool.query(sql,values)).rows;
     close=()=>pool.end();
   }else{
+    // TRAE uses Node 20; production PostgreSQL must never load the optional local SQLite module.
+    const {DatabaseSync}=await import("node:sqlite").catch(err=>{
+      if(err.code!=="ERR_UNKNOWN_BUILTIN_MODULE")throw err;
+      throw new Error("本地 SQLite 需要 Node.js 22.15+；Node.js 20 请配置 PostgreSQL DATABASE_URL。",{cause:err});
+    });
     if(sqlitePath!==":memory:")mkdirSync(dirname(sqlitePath),{recursive:true,mode:0o700});
     const db=new DatabaseSync(sqlitePath);
     db.exec("PRAGMA foreign_keys=ON; PRAGMA busy_timeout=4000;");
